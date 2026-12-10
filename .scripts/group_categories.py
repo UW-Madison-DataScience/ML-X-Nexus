@@ -1,0 +1,125 @@
+"""Quarto post-render step: group the category filter in listing sidebars.
+
+Quarto lists every category tag in one alphabetical column. This reads the
+groups in _category-groups.yml and rewrites each listing page's category list
+into collapsible sections (Resource type, Domain, Methods and models, ...).
+"All" stays at the top. Tags missing from the mapping land under "Other".
+
+Quarto's listing script finds categories with the selector
+".quarto-listing-category .category", so wrapping them in group elements keeps
+filtering, counts and the URL hash working. A short inline script opens the
+group that holds the active category.
+"""
+import base64
+import html
+import os
+import re
+import sys
+from urllib.parse import unquote
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAPPING = os.path.join(ROOT, "_category-groups.yml")
+
+START = re.compile(r'<div class="quarto-listing-category[^"]*">')
+ITEM = re.compile(r'\s*<div class="category[^"]*" data-category="([^"]*)">[^<]*<span class="quarto-category-count">[^<]*</span></div>')
+
+OPEN_ACTIVE = """<script>
+(function () {
+  function openActive() {
+    var el = document.querySelector('.quarto-listing-category .category.active');
+    if (el) { var g = el.closest('details.category-group'); if (g) { g.open = true; } }
+  }
+  window.addEventListener('load', openActive);
+  window.addEventListener('hashchange', function () { setTimeout(openActive, 0); });
+})();
+</script>"""
+
+
+def load_groups(path):
+    """Parse the simple 'Group:' / '  - tag' YAML without needing PyYAML."""
+    groups, current = [], None
+    with open(path, encoding="utf-8") as fh:
+        for raw in fh:
+            line = raw.split("#", 1)[0].rstrip() if not raw.lstrip().startswith("- ") else raw.rstrip()
+            if not line.strip():
+                continue
+            if not line.startswith(" ") and line.endswith(":"):
+                current = (line[:-1].strip(), [])
+                groups.append(current)
+            elif line.lstrip().startswith("- ") and current:
+                current[1].append(line.lstrip()[2:].strip().strip('"'))
+    return groups
+
+
+def decode(cat):
+    try:
+        return unquote(base64.b64decode(cat).decode("utf-8"))
+    except Exception:
+        return None
+
+
+def regroup(inner, groups):
+    items = [(m.group(0).strip(), decode(m.group(1))) for m in ITEM.finditer(inner)]
+    if not items:
+        return None
+    tag_group = {t: g for g, tags in groups for t in tags}
+    order = [g for g, _ in groups]
+    buckets = {g: [] for g in order}
+    head, other = [], []
+    for markup, name in items:
+        if name == "":
+            head.append(markup)
+        elif name in tag_group:
+            buckets[tag_group[name]].append(markup)
+        else:
+            other.append(markup)
+    if other:
+        order.append("Other")
+        buckets["Other"] = other
+    out = list(head)
+    for g in order:
+        if buckets[g]:
+            out.append(
+                f'<details class="category-group"><summary>{html.escape(g)}</summary>'
+                + "".join(buckets[g]) + "</details>"
+            )
+    return "".join(out)
+
+
+def main() -> int:
+    groups = load_groups(MAPPING)
+    out_dir = os.environ.get("QUARTO_PROJECT_OUTPUT_DIR", "_site")
+    files = [f for f in os.environ.get("QUARTO_PROJECT_OUTPUT_FILES", "").split("\n") if f.endswith(".html")]
+    if not files:
+        files = [os.path.join(r, n) for r, _, ns in os.walk(out_dir) for n in ns if n.endswith(".html")]
+    changed = 0
+    for path in files:
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            page = fh.read()
+        if "quarto-listing-category" not in page or "category-group" in page:
+            continue
+        m = START.search(page)
+        if not m:
+            continue
+        pos = m.end()
+        while True:  # the category items run back to back after the container's opening tag
+            it = ITEM.match(page, pos)
+            if not it:
+                break
+            pos = it.end()
+        new_inner = regroup(page[m.end():pos], groups)
+        if new_inner is None:
+            continue
+        page = page[: m.end()] + new_inner + page[pos:]
+        page = page.replace("</body>", OPEN_ACTIVE + "\n</body>", 1)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(page)
+        changed += 1
+    print(f"group_categories: {sum(len(t) for _, t in groups)} tags in {len(groups)} groups; regrouped {changed} listing page(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

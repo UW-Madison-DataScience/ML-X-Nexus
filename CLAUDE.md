@@ -19,6 +19,10 @@
 - `author` is whoever wrote the Nexus page. The title block labels it "Nexus author" (set in `_quarto.yml` under `language`).
 - `resource-author` (always a YAML list, even for one name) names who made an authored work the page shares when that is someone else: a book, a recorded talk or lecture, a lesson from another team, a competition. It shows as "Resource author" or "Resource authors" in the title block, and a post-render script puts those names on the page's tile in place of the Nexus author. Leave it out for overviews of a tool, model, dataset or service, where the maker is named in the text.
 
+## Categories
+
+- Every category tag must appear in exactly one group in `_category-groups.yml`. The listing sidebars and the Category glossary are grouped from it; a tag missing from the file shows under "Other". When you add a new tag, add it to the file and to the matching table in `glossary.qmd`.
+
 ## Dates
 
 - `date-modified` marks a change in a page's substance: facts, numbers, recommendations, instructions, prerequisites, scope or structure. Set it to today when you make such a change. Leave it alone for typos, wording, formatting, tags, links and cross-references.
