@@ -49,7 +49,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-9573e3dee6b5bd1f4db2bbf6e8dc8f94.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-3fc77512f403beb643207589bfd7651d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -409,7 +409,7 @@ window.Quarto = {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(1)</span></div><details class="category-group"><summary>Resource type</summary><div class="category" data-category="Q29kZS1hbG9uZw==">Code-along <span class="quarto-category-count">(1)</span></div><div class="category" data-category="R3VpZGVz">Guides <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TGlicmFyaWVz">Libraries <span class="quarto-category-count">(1)</span></div><div class="category" data-category="TUxPcHM=">MLOps <span class="quarto-category-count">(1)</span></div></details><details class="category-group"><summary>Responsible AI</summary><div class="category" data-category="UmVwcm9kdWNpYmlsaXR5">Reproducibility <span class="quarto-category-count">(1)</span></div></details><details class="category-group"><summary>Tools and platforms</summary><div class="category" data-category="U2tsZWFybg==">Sklearn <span class="quarto-category-count">(1)</span></div></details></div></div>
+    <h5 class="quarto-listing-category-title">Categories</h5><div class="quarto-listing-category category-default"><div class="category" data-category="">All <span class="quarto-category-count">(1)</span></div><div class="category-group"><div class="category-group-title">Methods, models and tools</div><div class="category" data-category="UmVwcm9kdWNpYmlsaXR5">Reproducibility <span class="quarto-category-count">(1)</span></div><div class="category" data-category="U2tsZWFybg==">Sklearn <span class="quarto-category-count">(1)</span></div></div></div></div>
 <!-- main -->
 <main class="content column-body" id="quarto-document-content" tabindex="-1">
 
@@ -450,7 +450,7 @@ window.Quarto = {
 
 <div class="quarto-listing quarto-listing-container-grid" id="listing-listing">
 <div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="TGlicmFyaWVzJTJDR3VpZGVzJTJDUmVwcm9kdWNpYmlsaXR5JTJDU2tsZWFybiUyQ01MT3BzJTJDQ29kZS1hbG9uZw==" data-listing-date-sort="1755129600000" data-listing-file-modified-sort="1796936486746" data-listing-date-modified-sort="1755129600000" data-listing-reading-time-sort="3" data-listing-word-count-sort="488">
+<div class="g-col-1" data-index="0" data-categories="TGlicmFyaWVzJTJDR3VpZGVzJTJDUmVwcm9kdWNpYmlsaXR5JTJDU2tsZWFybiUyQ01MT3BzJTJDQ29kZS1hbG9uZw==" data-listing-date-sort="1755129600000" data-listing-file-modified-sort="1796998613274" data-listing-date-modified-sort="1755129600000" data-listing-reading-time-sort="3" data-listing-word-count-sort="488">
 <a href="../../Toolbox/MLOps/mlflow-101.html" class="quarto-grid-link no-external-icon">
 <div class="quarto-grid-item card h-100 card-left">
 <p class="card-img-top">
@@ -987,12 +987,22 @@ Parith Reddy
 
 <footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions"><ul><li><a href="https://github.com/UW-Madison-DataScience/ML-X-Nexus/edit/main/Toolbox/MLOps/index.qmd" class="toc-action"><i class="bi bi-github"></i>Improve this page</a></li></ul></div></div></div></footer><script>
 (function () {
-  function openActive() {
-    var el = document.querySelector('.quarto-listing-category .category.active');
-    if (el) { var g = el.closest('details.category-group'); if (g) { g.open = true; } }
+  function setOpen(group, open) {
+    group.classList.toggle('show-all', open);
+    var b = group.querySelector('.category-toggle');
+    if (b) { b.textContent = open ? b.dataset.less : b.dataset.more; }
   }
-  window.addEventListener('load', openActive);
-  window.addEventListener('hashchange', function () { setTimeout(openActive, 0); });
+  document.querySelectorAll('.quarto-listing-category .category-toggle').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.closest('.category-group'); setOpen(g, !g.classList.contains('show-all'));
+    });
+  });
+  function showActive() {
+    var el = document.querySelector('.quarto-listing-category .category-extra.active');
+    if (el) { setOpen(el.closest('.category-group'), true); }
+  }
+  window.addEventListener('load', showActive);
+  window.addEventListener('hashchange', function () { setTimeout(showActive, 0); });
 })();
 </script>
 </body></html>
