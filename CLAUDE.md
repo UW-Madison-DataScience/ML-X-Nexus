@@ -21,7 +21,7 @@
 
 ## Categories
 
-- Every category tag must appear in exactly one group in `_category-groups.yml`. The listing sidebars and the Category glossary are grouped from it; a tag missing from the file shows under "Other". When you add a new tag, add it to the file and to the matching table in `glossary.qmd`.
+- Every category tag must appear in exactly one group in `_category-groups.yml`. The Categories filter on listing pages shows the "Domains and data" and "Methods, models and tools" groups; "Resource type" and "Events and series" are left out because the left sidebar covers them. A tag missing from the file shows under "Other". When you add a new tag, add it to the file and to the matching table in `glossary.qmd`.
 
 ## Dates
 

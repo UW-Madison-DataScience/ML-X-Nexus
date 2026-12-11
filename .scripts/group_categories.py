@@ -2,13 +2,14 @@
 
 Quarto lists every category tag in one alphabetical column. This reads the
 groups in _category-groups.yml and rewrites each listing page's category list
-into collapsible sections (Resource type, Domain, Methods and models, ...).
-"All" stays at the top. Tags missing from the mapping land under "Other".
+into titled groups. Each group shows its most-used tags, with a "Show all"
+button for the rest. Groups the left sidebar already covers (HIDDEN) are left
+out. "All" stays at the top. Tags missing from the mapping land under "Other".
 
 Quarto's listing script finds categories with the selector
 ".quarto-listing-category .category", so wrapping them in group elements keeps
 filtering, counts and the URL hash working. A short inline script opens the
-group that holds the active category.
+group that holds the active category when that tag is one of the hidden extras.
 """
 import base64
 import html
@@ -19,18 +20,30 @@ from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPPING = os.path.join(ROOT, "_category-groups.yml")
+HIDDEN = {"Resource type", "Events and series"}  # covered by the left sidebar; not shown in the filter
+SHOW = 8  # tags shown per group before "Show all"
 
 START = re.compile(r'<div class="quarto-listing-category[^"]*">')
 ITEM = re.compile(r'\s*<div class="category[^"]*" data-category="([^"]*)">[^<]*<span class="quarto-category-count">[^<]*</span></div>')
 
 OPEN_ACTIVE = """<script>
 (function () {
-  function openActive() {
-    var el = document.querySelector('.quarto-listing-category .category.active');
-    if (el) { var g = el.closest('details.category-group'); if (g) { g.open = true; } }
+  function setOpen(group, open) {
+    group.classList.toggle('show-all', open);
+    var b = group.querySelector('.category-toggle');
+    if (b) { b.textContent = open ? b.dataset.less : b.dataset.more; }
   }
-  window.addEventListener('load', openActive);
-  window.addEventListener('hashchange', function () { setTimeout(openActive, 0); });
+  document.querySelectorAll('.quarto-listing-category .category-toggle').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var g = b.closest('.category-group'); setOpen(g, !g.classList.contains('show-all'));
+    });
+  });
+  function showActive() {
+    var el = document.querySelector('.quarto-listing-category .category-extra.active');
+    if (el) { setOpen(el.closest('.category-group'), true); }
+  }
+  window.addEventListener('load', showActive);
+  window.addEventListener('hashchange', function () { setTimeout(showActive, 0); });
 })();
 </script>"""
 
@@ -58,17 +71,22 @@ def decode(cat):
         return None
 
 
+COUNT = re.compile(r'<span class="quarto-category-count">\((\d+)\)</span>')
+
+
 def regroup(inner, groups):
     items = [(m.group(0).strip(), decode(m.group(1))) for m in ITEM.finditer(inner)]
     if not items:
         return None
     tag_group = {t: g for g, tags in groups for t in tags}
-    order = [g for g, _ in groups]
+    order = [g for g, _ in groups if g not in HIDDEN]
     buckets = {g: [] for g in order}
     head, other = [], []
     for markup, name in items:
         if name == "":
             head.append(markup)
+        elif tag_group.get(name) in HIDDEN:
+            continue
         elif name in tag_group:
             buckets[tag_group[name]].append(markup)
         else:
@@ -78,11 +96,18 @@ def regroup(inner, groups):
         buckets["Other"] = other
     out = list(head)
     for g in order:
-        if buckets[g]:
-            out.append(
-                f'<details class="category-group"><summary>{html.escape(g)}</summary>'
-                + "".join(buckets[g]) + "</details>"
-            )
+        tags = buckets[g]
+        if not tags:
+            continue
+        def count(markup):
+            m = COUNT.search(markup)
+            return int(m.group(1)) if m else 0
+        # the most-used tags stay visible; the rest show after "Show all", in the same alphabetical list
+        top = {id(t) for t in sorted(tags, key=count, reverse=True)[:SHOW]}
+        body = "".join(t if id(t) in top else t.replace('class="category"', 'class="category category-extra"', 1) for t in tags)
+        toggle = (f'<button type="button" class="category-toggle" data-more="Show all {len(tags)}" data-less="Show fewer">Show all {len(tags)}</button>'
+                  if len(tags) > SHOW else "")
+        out.append(f'<div class="category-group"><div class="category-group-title">{html.escape(g)}</div>{body}{toggle}</div>')
     return "".join(out)
 
 
@@ -117,7 +142,8 @@ def main() -> int:
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(page)
         changed += 1
-    print(f"group_categories: {sum(len(t) for _, t in groups)} tags in {len(groups)} groups; regrouped {changed} listing page(s)")
+    shown = [g for g, _ in groups if g not in HIDDEN]
+    print(f"group_categories: {len(shown)} groups shown ({', '.join(shown)}); regrouped {changed} listing page(s)")
     return 0
 
 
