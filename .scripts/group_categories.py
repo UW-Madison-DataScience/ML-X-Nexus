@@ -2,8 +2,8 @@
 
 Quarto lists every category tag in one alphabetical column. This reads the
 groups in _category-groups.yml and rewrites each listing page's category list
-into titled groups. Each group shows its most-used tags, with a "Show all"
-button for the rest. Groups the left sidebar already covers (HIDDEN) are left
+into titled groups. Groups in SHOW_ALL are listed in full; the others show their
+most-used tags, with a "Show all" button for the rest. Groups the left sidebar already covers (HIDDEN) are left
 out. "All" stays at the top. Tags missing from the mapping land under "Other".
 
 Quarto's listing script finds categories with the selector
@@ -21,7 +21,8 @@ from urllib.parse import unquote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPPING = os.path.join(ROOT, "_category-groups.yml")
 HIDDEN = {"Resource type", "Events and series"}  # covered by the left sidebar; not shown in the filter
-SHOW = 8  # tags shown per group before "Show all"
+SHOW = 15  # tags shown per group before "Show all"
+SHOW_ALL = {"Domains and data"}  # groups listed in full, with no "Show all" button
 
 START = re.compile(r'<div class="quarto-listing-category[^"]*">')
 ITEM = re.compile(r'\s*<div class="category[^"]*" data-category="([^"]*)">[^<]*<span class="quarto-category-count">[^<]*</span></div>')
@@ -103,10 +104,11 @@ def regroup(inner, groups):
             m = COUNT.search(markup)
             return int(m.group(1)) if m else 0
         # the most-used tags stay visible; the rest show after "Show all", in the same alphabetical list
-        top = {id(t) for t in sorted(tags, key=count, reverse=True)[:SHOW]}
+        limit = len(tags) if g in SHOW_ALL else SHOW
+        top = {id(t) for t in sorted(tags, key=count, reverse=True)[:limit]}
         body = "".join(t if id(t) in top else t.replace('class="category"', 'class="category category-extra"', 1) for t in tags)
         toggle = (f'<button type="button" class="category-toggle" data-more="Show all {len(tags)}" data-less="Show fewer">Show all {len(tags)}</button>'
-                  if len(tags) > SHOW else "")
+                  if len(tags) > limit else "")
         out.append(f'<div class="category-group"><div class="category-group-title">{html.escape(g)}</div>{body}{toggle}</div>')
     return "".join(out)
 
