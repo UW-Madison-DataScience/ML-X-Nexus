@@ -21,7 +21,7 @@ from urllib.parse import unquote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPPING = os.path.join(ROOT, "_category-groups.yml")
 HIDDEN = {"Resource type", "Events and series"}  # covered by the left sidebar; not shown in the filter
-SHOW = 15  # tags shown per group before "Show all"
+SHOW = 22  # tags shown per group before "Show all"
 SHOW_ALL = {"Domains and data"}  # groups listed in full, with no "Show all" button
 
 START = re.compile(r'<div class="quarto-listing-category[^"]*">')
