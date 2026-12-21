@@ -5,9 +5,12 @@ repository in its YAML front matter:
 
     lesson-repo: carpentries-incubator/ML_with_AWS_SageMaker
 
-For each such page, this script asks the GitHub API for the date of the
-repository's latest commit on its default branch and writes it to the page's
-`date-modified:` line (adding the line after `date:` if there is none). Pages
+For each such page, this script asks the GitHub API for the date of the most
+recent edit a person made to the lesson's episode files (episodes/, or _episodes/
+in older lessons) and writes it to the page's `date-modified:` line (adding the
+line after `date:` if there is none). Merges and automated commits, such as
+Workbench version bumps and regenerated notebooks, do not count: they would
+make an untouched lesson look freshly updated. Pages
 without `lesson-repo` are left alone. Run from the repository root:
 
     python3 .scripts/update_lesson_dates.py            # update files in place
@@ -23,19 +26,47 @@ import sys
 import urllib.error
 import urllib.request
 
-API = "https://api.github.com/repos/{repo}/commits?per_page=1"
+API = "https://api.github.com/repos/{repo}/commits?path={path}&per_page=100"
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
+# Lesson text lives in these folders (Carpentries Workbench, then the older styles template).
+CONTENT_PATHS = ["episodes", "_episodes", "_episodes_rmd"]
+# Commits that change no lesson text: dependency and workflow bumps, regenerated notebooks.
+BOT_AUTHORS = re.compile(r"\[bot\]$|^github-actions|Carpentries Apprentice", re.I)
+BOT_MESSAGES = re.compile(r"^\[actions\]|^Auto-generate", re.I)
 
-def latest_commit_date(repo):
-    req = urllib.request.Request(API.format(repo=repo), headers={"Accept": "application/vnd.github+json",
-                                                                 "User-Agent": "ML-X-Nexus-lesson-dates"})
+
+def get(url):
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
+                                               "User-Agent": "ML-X-Nexus-lesson-dates"})
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=30) as r:
-        data = json.load(r)
-    return data[0]["commit"]["committer"]["date"][:10]   # YYYY-MM-DD
+        return json.load(r)
+
+
+def is_edit(c):
+    """A commit a person made to the lesson text, not a merge or an automated update."""
+    if len(c.get("parents", [])) > 1:
+        return False
+    login = (c.get("author") or {}).get("login") or ""
+    name = c["commit"]["author"]["name"] or ""
+    msg = c["commit"]["message"] or ""
+    return not (BOT_AUTHORS.search(login) or BOT_AUTHORS.search(name) or BOT_MESSAGES.search(msg))
+
+
+def latest_commit_date(repo):
+    """Date of the most recent human edit to the lesson's episode files."""
+    dates = []
+    for path in CONTENT_PATHS:
+        for c in get(API.format(repo=repo, path=path)):
+            if is_edit(c):
+                dates.append(c["commit"]["committer"]["date"][:10])   # YYYY-MM-DD
+                break
+    if not dates:
+        raise ValueError("no edits found under " + ", ".join(CONTENT_PATHS))
+    return max(dates)
 
 
 def update_page(path, dry_run):
