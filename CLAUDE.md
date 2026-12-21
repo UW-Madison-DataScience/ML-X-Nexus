@@ -27,4 +27,4 @@
 
 - `date-modified` marks a change in a page's substance: facts, numbers, recommendations, instructions, prerequisites, scope or structure. Set it to today when you make such a change. Leave it alone for typos, wording, formatting, tags, links and cross-references.
 - An Action re-checks every push to main and moves the date when the change was substantive. Put `[minor]` in a commit message to tell it not to, or `[content]` to make it.
-- Lesson tiles with `lesson-repo` take their date from the last edit a person made to the upstream lesson's episode files (merges and bot commits, such as Workbench version bumps and regenerated notebooks, don't count); pages with `date-modified-auto: false` are pinned by hand. Do not edit those dates.
+- Lesson tiles with `lesson-repo` take their date from the last content edit to the upstream lesson: episodes, learner and instructor pages, or the home page, by a person or by Claude (merges, config changes and bot commits, such as Workbench version bumps and regenerated notebooks, don't count); pages with `date-modified-auto: false` are pinned by hand. Do not edit those dates.

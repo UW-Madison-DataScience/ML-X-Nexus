@@ -6,8 +6,8 @@ repository in its YAML front matter:
     lesson-repo: carpentries-incubator/ML_with_AWS_SageMaker
 
 For each such page, this script asks the GitHub API for the date of the most
-recent edit a person made to the lesson's episode files (episodes/, or _episodes/
-in older lessons) and writes it to the page's `date-modified:` line (adding the
+recent edit a person, or Claude working for one, made to the lesson's content
+(episodes, learner and instructor pages, and the home page) and writes it to the page's `date-modified:` line (adding the
 line after `date:` if there is none). Merges and automated commits, such as
 Workbench version bumps and regenerated notebooks, do not count: they would
 make an untouched lesson look freshly updated. Pages
@@ -29,8 +29,11 @@ import urllib.request
 API = "https://api.github.com/repos/{repo}/commits?path={path}&per_page=100"
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 
-# Lesson text lives in these folders (Carpentries Workbench, then the older styles template).
-CONTENT_PATHS = ["episodes", "_episodes", "_episodes_rmd"]
+# Where lesson content lives: episodes, learner pages (setup, glossary), instructor notes and
+# slides, and the home page, in the Carpentries Workbench layout and the older styles template.
+# Configuration, workflows and generated notebooks are left out.
+CONTENT_PATHS = ["episodes", "learners", "instructors", "index.md",
+                 "_episodes", "_episodes_rmd", "_extras", "setup.md"]
 # Commits that change no lesson text: dependency and workflow bumps, regenerated notebooks.
 BOT_AUTHORS = re.compile(r"\[bot\]$|^github-actions|Carpentries Apprentice", re.I)
 BOT_MESSAGES = re.compile(r"^\[actions\]|^Auto-generate", re.I)
@@ -57,7 +60,7 @@ def is_edit(c):
 
 
 def latest_commit_date(repo):
-    """Date of the most recent human edit to the lesson's episode files."""
+    """Date of the most recent edit a person made to the lesson's content."""
     dates = []
     for path in CONTENT_PATHS:
         for c in get(API.format(repo=repo, path=path)):
@@ -65,7 +68,7 @@ def latest_commit_date(repo):
                 dates.append(c["commit"]["committer"]["date"][:10])   # YYYY-MM-DD
                 break
     if not dates:
-        raise ValueError("no edits found under " + ", ".join(CONTENT_PATHS))
+        raise ValueError("no edits found in " + ", ".join(CONTENT_PATHS))
     return max(dates)
 
 
